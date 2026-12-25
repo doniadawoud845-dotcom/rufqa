@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رُفقة</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--sage:#7ea08b;--sage-d:#4f7561;--sky:#8fb3c9;--lav:#b7a9cf;--sand:#e8dcc4;--ink:#2f3e37;--mute:#6f7d76;--warn:#c4756b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+header{background:linear-gradient(135deg,var(--sage),var(--sky));color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:22px}
+main{max-width:720px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
+.card h2,.card h3{margin:0 0 8px;font-size:17px;color:var(--sage-d)}
+button{font-family:inherit;font-size:15px;border:0;border-radius:12px;padding:10px 14px;background:var(--sage);color:#fff;cursor:pointer}
+button.alt{background:var(--lav)} button.sky{background:var(--sky)} button.ghost{background:#eee;color:var(--ink)} button.sm{padding:6px 10px;font-size:13px}
+input,textarea,select{width:100%;font-family:inherit;font-size:15px;padding:10px;border:1px solid #d9d4c6;border-radius:12px;background:#fffdf8;margin:4px 0}
+nav{position:fixed;bottom:0;right:0;left:0;background:#fff;display:flex;border-top:1px solid #e5e0d3;z-index:5}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:10px 2px;font-size:12px}
+nav button.on{color:var(--sage-d);font-weight:bold;border-top:3px solid var(--sage-d)}
+.chip{display:inline-block;background:var(--sand);border-radius:20px;padding:4px 12px;margin:3px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--sage);color:#fff}
+.bar{height:10px;background:#e9e5d8;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sage)}
+.timer{font-size:54px;text-align:center;color:var(--sage-d);letter-spacing:2px;direction:ltr}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:13px}
+.post{border-right:4px solid var(--lav)}
+a{color:var(--sage-d)} .hide{display:none}
+.auth{max-width:420px;margin:40px auto;padding:0 14px}
+.err{color:var(--warn);font-size:14px}
+.badge{display:inline-block;margin:4px;padding:6px 12px;border-radius:12px;background:var(--sand)}
+.badge.lock{opacity:.4}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,addDoc,query,orderBy,limit,onSnapshot,deleteDoc,increment,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyB_X_5sHB6GKdU-calvWqtmVb0wbdYmUGk",authDomain:"rufqa-1b991.firebaseapp.com",projectId:"rufqa-1b991",storageBucket:"rufqa-1b991.firebasestorage.app",messagingSenderId:"858272317944",appId:"1:858272317944:web:5e14da4d758b04af3f160d",measurementId:"G-2XJB6QMHJ7"};
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
+
+const SKILLS=[
+{id:"quran",n:"تدبّر القرآن وتجويده",c:"دين",steps:["حفظ سورة قصيرة مع المراجعة","أحكام النون الساكنة والتنوين","المدود وتطبيقها","تدبر آيات وكتابة فائدة يوميًا"],q:"تجويد القرآن للمبتدئين"},
+{id:"english",n:"اللغة الإنجليزية",c:"لغات",steps:["100 كلمة أساسية","جمل التعارف والحياة اليومية","الاستماع لبودكاست مبسّط","كتابة فقرة قصيرة أسبوعيًا"],q:"learn english beginners"},
+{id:"calligraphy",n:"الخط العربي",c:"حرف",steps:["أدوات وجلسة الكتابة","حروف الرقعة","ربط الحروف والكلمات","كتابة آية أو حكمة كاملة"],q:"تعلم الخط العربي الرقعة"},
+{id:"sewing",n:"الخياطة والتطريز",c:"حرف",steps:["الأدوات والغرز الأساسية","خياطة كيس قماش","تطريز بسيط","مشروع صغير كامل"],q:"تعلم الخياطة للمبتدئين"},
+{id:"cooking",n:"الطبخ والمخبوزات",c:"حرف",steps:["أساسيات السكاكين والتتبيل","5 أطباق بسيطة","العجين والخبز","وليمة صغيرة للأهل"],q:"تعلم الطبخ للمبتدئين"},
+{id:"writing",n:"الكتابة والتدوين",c:"فكر",steps:["كتابة يومية 10 دقائق","بناء فكرة ومقال قصير","التحرير والتنقيح","نشر نص ومشاركته"],q:"تعلم الكتابة الإبداعية"},
+{id:"coding",n:"البرمجة الأساسية",c:"تقنية",steps:["المنطق والمتغيرات","الشروط والحلقات","الدوال","مشروع صغير"],q:"تعلم البرمجة للمبتدئين"},
+{id:"photo",n:"التصوير",c:"فن",steps:["الإضاءة والتكوين","التصوير بالموبايل","التعديل البسيط","معرض صور صغير"],q:"تعلم التصوير بالموبايل"},
+{id:"time",n:"تنظيم الوقت والعادات",c:"فكر",steps:["تحديد أولويات الأسبوع","جدول أسبوعي واقعي","عادة صغيرة يوميًا","مراجعة وتقييم"],q:"إدارة الوقت للمبتدئين"},
+{id:"free",n:"تعلّم حر (ما يخطر لك)",c:"حر",steps:["اكتبي ما تريدين تعلمه","ابحثي عن مصدر واحد جيد","طبّقي 25 دقيقة يوميًا","شاركي ما تعلمتِ"],q:"تعلم مهارة جديدة"}];
+const CATS=["دين","لغات","حرف","فكر","تقنية","فن","حر"];
+const RELATED={"دين":["quran","writing"],"لغات":["english","writing"],"حرف":["calligraphy","sewing","cooking"],"فكر":["writing","time"],"تقنية":["coding","time"],"فن":["photo","calligraphy"],"حر":["free"]};
+const WEEKLY=[["اقرئي أو استمعي لفصل من كتاب نافع","علّمي شخصًا ما تعلمتِه هذا الأسبوع","اكتبي 3 فوائد تعلمتِها","شاركي منشورًا في المجتمع","اتصلي بقريب واسأليه عن مهارة يتقنها"],["جرّبي مهارة لم تجربيها من قبل","شاهدي فيديو تعليمي وطبّقيه","ساعدي زميلًا في رفقتك بتعليق مشجّع","مارسي 25 دقيقة 4 أيام","أنجزي عملًا صغيرًا بيديك"]];
+const LEVELS=["بذرة","نبتة","غصن","شجرة","ثمرة","بستان"];
+const BADGES=[["أول خطوة","points",10],["مثابرة 3 أيام","streak",3],["أسبوع كامل","streak",7],["ساعة تعلّم","minutes",60],["خمس ساعات","minutes",300],["مشارك فعّال","posts",3]];
+const DAYS=["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const weekKey=()=>{const d=new Date();const j=new Date(d.getFullYear(),0,1);return d.getFullYear()+"-"+Math.ceil(((d-j)/864e5+j.getDay()+1)/7)};
+
+let user=null,data=null,tab="home",posts=[],unsubPosts=null,timerI=null,left=1500,running=false,tcat="حر",pfilter="all";
+
+async function save(patch){Object.assign(data,patch);await setDoc(doc(db,"users",user.uid),data,{merge:true})}
+function streak(){const s=new Set(data.days||[]);let n=0,d=new Date();while(s.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1)}return n}
+function totalMin(){return Object.values(data.minutes||{}).reduce((a,b)=>a+b,0)}
+function lvl(){const p=data.points||0;return Math.min(Math.floor(p/100),LEVELS.length-1)}
+
+function authView(msg=""){
+$("#app").innerHTML=`<div class="auth"><div class="card"><h2 style="text-align:center;font-size:28px">رُفقة 🌿</h2>
+<p class="muted" style="text-align:center">نتعلّم معًا بخطة واضحة ورفقة طيبة</p>
+<input id="nm" placeholder="الاسم (للتسجيل الجديد)"><input id="em" type="email" placeholder="البريد الإلكتروني" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" dir="ltr">
+<p class="err" id="er">${msg}</p>
+<div class="row"><button id="si">دخول</button><button class="alt" id="su">حساب جديد</button><button class="sky" id="gg">دخول بجوجل</button></div>
+<p><a href="#" id="fg">نسيت كلمة المرور</a></p></div></div>`;
+const em=()=>$("#em").value.trim(),pw=()=>$("#pw").value;
+const run=async f=>{try{await f()}catch(e){$("#er").textContent=arErr(e.code)}};
+$("#si").onclick=()=>run(()=>signInWithEmailAndPassword(auth,em(),pw()));
+$("#su").onclick=()=>run(async()=>{const nm=$("#nm").value.trim()||"رفيقة";window._nm=nm;await createUserWithEmailAndPassword(auth,em(),pw())});
+$("#gg").onclick=()=>run(()=>signInWithPopup(auth,new GoogleAuthProvider()));
+$("#fg").onclick=e=>{e.preventDefault();run(async()=>{await sendPasswordResetEmail(auth,em());$("#er").textContent="أرسلنا رابط إعادة التعيين لبريدك"})};
+}
+function arErr(c){const m={"auth/invalid-email":"البريد غير صحيح","auth/weak-password":"كلمة المرور ضعيفة","auth/email-already-in-use":"البريد مستخدم من قبل","auth/invalid-credential":"البريد أو كلمة المرور غير صحيحة","auth/popup-closed-by-user":"أُغلقت نافذة جوجل","auth/unauthorized-domain":"هذا الرابط غير مضاف في النطاقات المصرح بها في Firebase","auth/missing-password":"اكتبي كلمة المرور"};return m[c]||("خطأ: "+c)}
+
+onAuthStateChanged(auth,async u=>{
+user=u;if(unsubPosts){unsubPosts();unsubPosts=null}
+if(!u){authView();return}
+const ref=doc(db,"users",u.uid);const s=await getDoc(ref);
+if(s.exists())data=s.data();else{data={name:window._nm||u.displayName||"رفيقة",createdAt:Date.now(),minutes:{},points:0,days:[],skills:[],done:{},weekly:{},schedule:{},reward:"",postCount:0};await setDoc(ref,data)}
+data.minutes=data.minutes||{};data.days=data.days||[];data.skills=data.skills||[];data.done=data.done||{};data.weekly=data.weekly||{};data.schedule=data.schedule||{};
+unsubPosts=onSnapshot(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(60)),sn=>{posts=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==="community")render()},e=>console.log(e));
+render();
+});
+
+function shell(inner){
+const tabs=[["home","🏠","اليوم"],["skills","🌱","مهاراتي"],["community","🤝","المجتمع"],["week","📅","الأسبوع"],["rewards","🏆","مكافآتي"]];
+$("#app").innerHTML=`<header><h1>رُفقة 🌿</h1><div class="row"><span class="muted" style="color:#fff">${esc(data.name)}</span><button class="ghost sm" id="out">خروج</button></div></header><main>${inner}</main><nav>${tabs.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}<br>${t[2]}</button>`).join("")}</nav>`;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+$("#out").onclick=()=>signOut(auth);
+}
+function render(){({home:vHome,skills:vSkills,community:vComm,week:vWeek,rewards:vRew})[tab]()}
+
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function vHome(){
+const days=Math.floor((Date.now()-data.createdAt)/864e5);
+const rec=days>=60?recommend():null;
+const dn=DAYS[(new Date().getDay()+1)%7];
+shell(`<div class="card"><h2>أهلًا ${esc(data.name)} 👋</h2><div class="row"><span class="badge">المستوى: ${LEVELS[lvl()]}</span><span class="badge">النقاط: ${data.points||0}</span><span class="badge">🔥 ${streak()} يوم متتالٍ</span></div></div>
+<div class="card"><h3>⏱️ جلسة 25 دقيقة (نشاط خارج الكورس)</h3><div class="timer" id="tm">${fmt(left)}</div>
+<div>${CATS.map(c=>`<span class="chip ${tcat===c?"on":""}" data-c="${c}">${c}</span>`).join("")}</div>
+<div class="row" style="margin-top:8px"><button id="ts">${running?"إيقاف مؤقت":"ابدئي"}</button><button class="ghost" id="tr">إعادة</button></div>
+<p class="muted">اختاري المجال ثم ابدئي. عند الانتهاء تُسجَّل الدقائق وتحصلين على 10 نقاط.</p></div>
+<div class="card"><h3>📋 جدول اليوم (${dn})</h3><textarea id="sch" rows="3" placeholder="اكتبي خطة يومك...">${esc(data.schedule[dn]||"")}</textarea><button class="sm" id="ssv">حفظ</button></div>
+<div class="card"><h3>🎯 توصية بعد 60 يومًا</h3>${rec?`<p>بناءً على استخدامك، أكثر مجال قضيتِ فيه وقتًا هو <b>${rec.cat}</b>. نقترح عليك: <b>${esc(rec.skill.n)}</b>.</p><button class="sm" id="addrec">أضيفيها لمهاراتي</button>`:`<div class="bar"><i style="width:${Math.min(100,days/60*100)}%"></i></div><p class="muted">مرّ ${days} يومًا من 60. استمري وسجّلي جلساتك لنقترح عليك مهارة مناسبة.</p>`}</div>`);
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{tcat=c.dataset.c;vHome()});
+$("#ts").onclick=toggleTimer;$("#tr").onclick=()=>{clearInterval(timerI);running=false;left=1500;vHome()};
+$("#ssv").onclick=async()=>{const s={...data.schedule,[dn]:$("#sch").value};await save({schedule:s});alert("تم الحفظ")};
+if($("#addrec"))$("#addrec").onclick=async()=>{await save({skills:[...new Set([...data.skills,rec.skill.id])]});tab="skills";render()};
+}
+function toggleTimer(){
+if(running){clearInterval(timerI);running=false;vHome();return}
+running=true;timerI=setInterval(async()=>{left--;const t=$("#tm");if(t)t.textContent=fmt(left);
+if(left<=0){clearInterval(timerI);running=false;left=1500;await logSession(25);alert("أحسنتِ! تم تسجيل 25 دقيقة +10 نقاط 🌟");if(tab==="home")vHome()}},1000);vHome();
+}
+async function logSession(m){
+const mins={...data.minutes,[tcat]:(data.minutes[tcat]||0)+m};const days=[...new Set([...data.days,today()])];
+await save({minutes:mins,days,points:(data.points||0)+10});
+}
+function recommend(){
+const e=Object.entries(data.minutes||{}).filter(x=>CATS.includes(x[0])).sort((a,b)=>b[1]-a[1]);
+const cat=e.length&&e[0][1]>0?e[0][0]:"حر";
+const ids=RELATED[cat]||["free"];const sk=SKILLS.find(s=>ids.includes(s.id)&&!data.skills.includes(s.id))||SKILLS.find(s=>!data.skills.includes(s.id))||SKILLS[0];
+return {cat,skill:sk};
+}
+const yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+const gb=q=>"https://www.google.com/search?tbm=bks&q="+encodeURIComponent(q);
+const pc=q=>"https://www.google.com/search?q="+encodeURIComponent(q+" بودكاست");
+const cs=q=>"https://www.google.com/search?q="+encodeURIComponent(q+" كورس مجاني");
+function vSkills(){
+shell(`<div class="card"><h2>اختاري مهاراتك</h2><p class="muted">اضغطي على مهارة لإضافتها وبدء خطتها (4 أسابيع).</p>${SKILLS.map(s=>`<span class="chip ${data.skills.includes(s.id)?"on":""}" data-s="${s.id}">${s.n}</span>`).join("")}</div>
+${data.skills.map(id=>{const s=SKILLS.find(x=>x.id===id);const d=data.done[id]||[];return `<div class="card"><h3>${s.n}</h3><div class="bar"><i style="width:${d.length/4*100}%"></i></div>
+${s.steps.map((st,i)=>`<label style="display:block;margin:6px 0"><input type="checkbox" style="width:auto" data-k="${id}|${i}" ${d.includes(i)?"checked":""}> الأسبوع ${i+1}: ${st}</label>`).join("")}
+<div class="row"><a href="${cs(s.q)}" target="_blank">🎓 كورسات</a><a href="${yt(s.q)}" target="_blank">▶️ فيديوهات</a><a href="${pc(s.q)}" target="_blank">🎧 بودكاست</a><a href="${gb(s.q)}" target="_blank">📚 كتب</a></div>
+<button class="ghost sm" data-rm="${id}">إزالة</button></div>`}).join("")}`);
+document.querySelectorAll("[data-s]").forEach(c=>c.onclick=async()=>{const id=c.dataset.s;if(!data.skills.includes(id))await save({skills:[...data.skills,id]});vSkills()});
+document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{await save({skills:data.skills.filter(x=>x!==b.dataset.rm)});vSkills()});
+document.querySelectorAll("[data-k]").forEach(cb=>cb.onchange=async()=>{const [id,i]=cb.dataset.k.split("|");let d=new Set(data.done[id]||[]);const n=+i;let pts=data.points||0;if(cb.checked){d.add(n);pts+=20}else d.delete(n);await save({done:{...data.done,[id]:[...d]},points:pts});vSkills()});
+}
+function vComm(){
+const list=posts.filter(p=>pfilter==="all"||p.skill===pfilter);
+shell(`<div class="card"><h2>🤝 مجتمع الرفقة</h2><div><span class="chip ${pfilter==="all"?"on":""}" data-f="all">الكل</span>${SKILLS.map(s=>`<span class="chip ${pfilter===s.id?"on":""}" data-f="${s.id}">${s.n}</span>`).join("")}</div>
+<textarea id="pt" rows="3" maxlength="500" placeholder="شاركي فكرة أو سؤالًا أو إنجازًا..."></textarea>
+<select id=
